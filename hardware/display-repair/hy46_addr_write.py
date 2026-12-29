@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Protocol reference: Hycon's own Linux sample driver hy46xx_ts.c (GPL v2, (c) Hycon tech Ltd) and Hycon's application notes.
+# Independent implementation: only the command bytes are taken from those sources; no code is copied from the driver.
 """hy46_addr_write.py -- change the I2C address of a Hycon HY4614B (EDT EP0700M12)
 by rewriting ONE byte of its SW parameter block through the bootloader.
 
@@ -111,6 +112,9 @@ if ok:
     if bad:
         print("ERR live SW block differs from the backup at %s - nothing written" % bad); ok = False
 if ok:
+    if rd(a, 0xFD00, 256) != OLD_HW:
+        print("ERR live HW block differs from the backup - not the panel this backup came from, nothing written"); ok = False
+if ok:
     en = None
     for _ in range(5):
         i2c.writeto(a, b"\xff\x63\x03\x3d\x00\x00"); time.sleep_ms(5)
@@ -185,7 +189,10 @@ def main():
             sys.exit("backup file is not a 0xEF00-byte image made by --backup")
         ref_hw, ref_sw, ref_img = img[0xED00:0xEE00], img[0xEE00:0xEF00], sum(img) & 0xFF
         if b"70PE1M00" not in ref_sw:
-            print("WARNING: name string of an EP0700M12 not found in the SW block. Wrong panel?")
+            if a.arm:
+                sys.exit("name string of an EP0700M12 not found in the backup's SW block - "
+                         "this tool is only proven on that panel, nothing sent")
+            print("WARNING: name string of an EP0700M12 not found in the SW block. Wrong panel? --arm will refuse.")
     cands = "CANDS = (0x38, 0x3e, 0x%02x)\n" % target
 
     if a.backup:
@@ -239,7 +246,7 @@ def main():
     print("=== plan: 7-bit address 0x%02x -> 0x%02x  (byte 0xFE15: %02x -> %02x) ==="
           % (ref_sw[ADDR_OFF] >> 1, target, ref_sw[ADDR_OFF], new_sw[ADDR_OFF]))
     print("1. /RST low 10 ms, high, wait 45 ms;  write FF 90, read 2   (must contain register B0's value)")
-    print("2. read SW block; abort unless it equals the reference apart from +0x15")
+    print("2. read SW and HW blocks; abort unless SW equals the reference apart from +0x15 and HW equals it exactly")
     print("3. write FF 63 03 3D 00 00, read 1                          (expect 3d, else abort)")
     for i, p in enumerate(pk):
         print("%d. write %d bytes: %s | %s ..." % (4 + i, len(p), hexs(p[:5]), hexs(p[5:5 + 24])))
@@ -262,8 +269,8 @@ def main():
         sys.exit("aborted, nothing sent")
 
     port = a.port or find_port()
-    defs = cands + "OLD = bytes.fromhex('%s')\nPKTS = (%s,)\n" % (
-        ref_sw.hex(), ", ".join("bytes.fromhex('%s')" % p.hex() for p in pk))
+    defs = cands + "OLD = bytes.fromhex('%s')\nOLD_HW = bytes.fromhex('%s')\nPKTS = (%s,)\n" % (
+        ref_sw.hex(), ref_hw.hex(), ", ".join("bytes.fromhex('%s')" % p.hex() for p in pk))
     o = run_device(port, WRITE, defs)
     print("bootloader:", o.get("BOOT"), "| write-enable:", o.get("WREN"))
     if "WROTE" not in o:

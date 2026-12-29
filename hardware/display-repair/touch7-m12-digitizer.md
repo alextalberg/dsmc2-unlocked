@@ -184,32 +184,6 @@ power-on. **[bench]**
 - Done on one panel (bootloader version `10 0f`) and tested on one camera. Other
   panel batches are untested.
 
-## Alternative: an address translator inside the monitor **[untested]**
-
-For anyone who would rather not write to the panel's chip.
-
-An LTC4316 in the SCL/SDA lines XORs the address byte. `0x3e` XOR `0x38` =
-`0x06`, so the translation value is `0x06`. Camera side on SCLIN/SDAIN, digitizer
-on SCLOUT/SDAOUT. Power it from tail pin 2 (the chip runs from 2.25–5.5 V). Pins
-1, 7, 9 and 10 go straight across. Designed and checked on paper; not built.
-
-The Adafruit LTC4316 breakout (product 5914) can be used with two changes,
-checked against its published schematic and board files:
-
-| Change | Why |
-|---|---|
-| Fit a 147 kΩ 1 % resistor in the empty through-hole position `R7` (XORL to VIN) | With the on-board 100 kΩ to ground this gives XORL/VCC = 0.405, inside the 0.391–0.421 window for lower bits `0110` |
-| Solder-bridge `R4` (86.6 kΩ, the middle of the three resistors beside the chip) | Ties XORH to ground: upper bits `000`. The two DIP switches then have no effect |
-
-- Header order on that board: VIN, GND, SCL in, SDA in, SCL out, SDA out, READY,
-  ENABLE. Leave READY and ENABLE open (ENABLE has an on-board pull-up).
-- The board has no regulator and pulls all four bus lines to VIN through 10 kΩ,
-  so both sides sit at the monitor's 3.3 V.
-- Meter check before connecting the digitizer: with 3.3 V applied, the XORL
-  node should read 1.29–1.39 V and `R4` should read 0 Ω.
-- Expected result from the shell: `read i2c 2 0x3e 0xa6 1` returns `05`, and
-  `read i2c 2 0x38 0x00 1` fails.
-
 ## Registers read from the M12 in normal mode **[bench]**
 
 Read through the camera shell (`read i2c 2 0x38 <reg> <len>`, length 1–8).
@@ -278,3 +252,31 @@ several users report these chips only behave at 100 kHz or below):
 - Datasheet: `DS-HY461x` V3.0.
 - Driver samples: Hycon's `Linux_driver_sample_code.zip` and the Hycon driver
   packages on Higgstec's download page; mainline Linux `hycon-hy46xx.c`.
+
+## Untested idea: an address translator inside the monitor
+
+**Not built and not tested.** This is a paper design, recorded for anyone who
+would rather not write to the panel's chip. It is not a proven repair; the
+proven route is the address change above.
+
+An LTC4316 in the SCL/SDA lines XORs the address byte. `0x3e` XOR `0x38` =
+`0x06`, so the translation value is `0x06`. Camera side on SCLIN/SDAIN, digitizer
+on SCLOUT/SDAOUT. Power it from tail pin 2 (the chip runs from 2.25–5.5 V). Pins
+1, 7, 9 and 10 go straight across. Designed and checked on paper; not built.
+
+The Adafruit LTC4316 breakout (product 5914) can be used with two changes,
+checked against its published schematic and board files:
+
+| Change | Why |
+|---|---|
+| Fit a 147 kΩ 1 % resistor in the empty through-hole position `R7` (XORL to VIN) | With the on-board 100 kΩ to ground this gives XORL/VCC = 0.405, inside the 0.391–0.421 window for lower bits `0110` |
+| Solder-bridge `R4` (86.6 kΩ, the middle of the three resistors beside the chip) | Ties XORH to ground: upper bits `000`. The two DIP switches then have no effect |
+
+- Header order on that board: VIN, GND, SCL in, SDA in, SCL out, SDA out, READY,
+  ENABLE. Leave READY and ENABLE open (ENABLE has an on-board pull-up).
+- The board has no regulator and pulls all four bus lines to VIN through 10 kΩ,
+  so both sides sit at the monitor's 3.3 V.
+- Meter check before connecting the digitizer: with 3.3 V applied, the XORL
+  node should read 1.29–1.39 V and `R4` should read 0 Ω.
+- Expected result from the shell: `read i2c 2 0x3e 0xa6 1` returns `05`, and
+  `read i2c 2 0x38 0x00 1` fails.

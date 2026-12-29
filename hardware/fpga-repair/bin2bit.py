@@ -8,6 +8,8 @@ Vivado accepts that file as it is. ISE iMPACT refuses a file without the
 
     python3 bin2bit.py wlsbfpga.5.bit wlsbfpga5_impact.bit
 
+(The unpack tool names its raw output .bit although it has no .bit header yet.)
+
 The output is for a JTAG RAM-load only. Never write it to the config flash.
 """
 import struct
@@ -55,7 +57,7 @@ def main() -> int:
     bit = (
         header
         + field(b"a", "wlsbfpga;UserID=0xFFFFFFFF")
-        + field(b"b", "7k325tffg900")
+        + field(b"b", "7k325tffg676")
         + field(b"c", "2000/01/01")
         + field(b"d", "00:00:00")
         + b"e" + struct.pack(">I", len(body)) + body

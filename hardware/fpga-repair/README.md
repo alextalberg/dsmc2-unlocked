@@ -243,7 +243,8 @@ gone at power-off, and cannot make the flash worse.
    ```
    dsmc-fw-core fpga unpack wlsbfpga.5.bin --out wlsbfpga.5.bit
    ```
-   It should report sync at byte 48 and IDCODE `0x03651093`. For firmware 7.4.1
+   The tool names its output `.bit`, but it is the raw stream with no `.bit`
+   header yet. It should report sync at byte 48 and IDCODE `0x03651093`. For firmware 7.4.1
    rev 5 the output is 11,534,336 bytes, sha256 `7fc2b50e…a0bf7c02`.
 3. The tool's output is the raw configuration stream. iMPACT wants a `.bit` header
    in front of it; [`bin2bit.py`](bin2bit.py) adds one:

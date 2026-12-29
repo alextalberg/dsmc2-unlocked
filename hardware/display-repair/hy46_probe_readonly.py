@@ -1,5 +1,6 @@
 # hy46_probe_readonly.py  --  MicroPython, Waveshare RP2040-Zero
 # Protocol reference: Hycon's own Linux sample driver hy46xx_ts.c (GPL v2, (c) Hycon tech Ltd) and Hycon's application notes.
+# Independent implementation: only the command bytes are taken from those sources; no code is copied from the driver.
 #
 # READ-ONLY probe of a Hycon HY4614B touch controller (EDT EP0700M12).
 # Dumps the two 256-byte settings blocks (HW 0xFD00, SW 0xFE00) through the
